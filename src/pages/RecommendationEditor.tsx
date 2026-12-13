@@ -1,0 +1,184 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import ScoreBadge from '../components/ScoreBadge';
+import StarRating from '../components/StarRating';
+import TagInput from '../components/TagInput';
+import { addRecommendation, db, deleteRecommendation, updateRecommendation } from '../db/db';
+import {
+  BUDGETS,
+  KINDS,
+  STATUSES,
+  STATUS_LABELS,
+  emptyDraft,
+  type Budget,
+  type Kind,
+  type RecommendationDraft,
+  type Status,
+} from '../db/types';
+import { useProfile, useRecommendations } from '../hooks';
+import { learnTaste, matchScore } from '../lib/match';
+
+export default function RecommendationEditor() {
+  const { id } = useParams();
+  const editingId = id ? Number(id) : undefined;
+  const navigate = useNavigate();
+  const profile = useProfile();
+  const recs = useRecommendations();
+  const [draft, setDraft] = useState<RecommendationDraft>(emptyDraft);
+  const [loaded, setLoaded] = useState(!editingId);
+
+  useEffect(() => {
+    if (!editingId) return;
+    db.recommendations.get(editingId).then((r) => {
+      if (!r) return navigate('/recommendations', { replace: true });
+      const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = r;
+      setDraft(rest);
+      setLoaded(true);
+    });
+  }, [editingId, navigate]);
+
+  const suggestions = useMemo(() => {
+    const s = new Set<string>(profile?.interests ?? []);
+    for (const r of recs ?? []) r.tags.forEach((t) => s.add(t));
+    return [...s];
+  }, [profile, recs]);
+
+  const preview = useMemo(
+    () => (profile && recs ? matchScore(draft, profile, learnTaste(recs)) : null),
+    [draft, profile, recs],
+  );
+
+  const set = <K extends keyof RecommendationDraft>(key: K, value: RecommendationDraft[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }));
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (editingId) await updateRecommendation(editingId, draft);
+    else await addRecommendation(draft);
+    navigate('/recommendations');
+  };
+
+  if (!loaded) return null;
+
+  return (
+    <form className="stack form" onSubmit={submit}>
+      <div className="row between">
+        <h1>{editingId ? 'Edit recommendation' : 'New recommendation'}</h1>
+        {preview && <ScoreBadge match={preview} />}
+      </div>
+
+      <div className="card stack">
+        <label>
+          Title
+          <input required value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Hike the Cinque Terre coastal trail" />
+        </label>
+        <div className="cols">
+          <label>
+            Kind
+            <select value={draft.kind} onChange={(e) => set('kind', e.target.value as Kind)}>
+              {KINDS.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            City / region
+            <input value={draft.location} onChange={(e) => set('location', e.target.value)} />
+          </label>
+          <label>
+            Country
+            <input value={draft.country} onChange={(e) => set('country', e.target.value)} />
+          </label>
+        </div>
+        <label>
+          Description
+          <textarea rows={3} value={draft.description} onChange={(e) => set('description', e.target.value)} />
+        </label>
+        <label>
+          Why it suits me
+          <textarea rows={2} value={draft.whyForMe} onChange={(e) => set('whyForMe', e.target.value)} />
+        </label>
+        <label htmlFor="tags">Tags</label>
+        <TagInput id="tags" value={draft.tags} onChange={(tags) => set('tags', tags)} suggestions={suggestions} placeholder="hiking, coast, food…" />
+        <div className="cols">
+          <label>
+            Best time to go
+            <input value={draft.bestTime} onChange={(e) => set('bestTime', e.target.value)} placeholder="e.g. May–September" />
+          </label>
+          <label>
+            Budget
+            <select value={draft.budget} onChange={(e) => set('budget', e.target.value as Budget | '')}>
+              <option value="">—</option>
+              {BUDGETS.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Website
+            <input type="url" value={draft.link} onChange={(e) => set('link', e.target.value)} placeholder="https://" />
+          </label>
+        </div>
+      </div>
+
+      <div className="card stack">
+        <div className="cols">
+          <label>
+            Status
+            <select value={draft.status} onChange={(e) => set('status', e.target.value as Status)}>
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="field">
+            <span>My rating</span>
+            <StarRating value={draft.rating} onChange={(r) => set('rating', r)} />
+          </div>
+        </div>
+        <label>
+          Notes
+          <textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Who recommended it, booking tips, what you thought…" />
+        </label>
+      </div>
+
+      {preview && (preview.reasons.length > 0 || preview.warnings.length > 0) && (
+        <div className="muted small">
+          {preview.reasons.map((r) => (
+            <div key={r}>✓ {r}</div>
+          ))}
+          {preview.warnings.map((w) => (
+            <div key={w} className="warn">
+              ⚠ {w}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="row">
+        <button className="btn primary" type="submit">
+          Save
+        </button>
+        <button className="btn" type="button" onClick={() => navigate(-1)}>
+          Cancel
+        </button>
+        <span className="spacer" />
+        {editingId && (
+          <button
+            className="btn danger"
+            type="button"
+            onClick={async () => {
+              if (!confirm(`Delete "${draft.title}"?`)) return;
+              await deleteRecommendation(editingId);
+              navigate('/recommendations');
+            }}
+          >
+            Delete
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

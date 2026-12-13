@@ -1,0 +1,26 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { emptyDraft, emptyProfile } from './types';
+import { TravelDB, addRecommendation, exportBackup, getProfile, importBackup, saveProfile } from './db';
+
+describe('database', () => {
+  it('saves profile, recommendations and round-trips a backup', async () => {
+    const a = new TravelDB('test-a');
+    await saveProfile({ ...emptyProfile(), name: 'Me', interests: [' Hiking ', 'hiking'] }, a);
+    await addRecommendation({ ...emptyDraft(), title: 'Lisbon', tags: ['Food'] }, a);
+    expect((await getProfile(a)).interests).toEqual(['hiking']);
+
+    const backup = await exportBackup(a);
+    const b = new TravelDB('test-b');
+    const res = await importBackup(JSON.parse(JSON.stringify(backup)), 'replace', b);
+    expect(res).toEqual({ profile: true, recommendations: 1 });
+    const [rec] = await b.recommendations.toArray();
+    expect(rec.title).toBe('Lisbon');
+    expect(rec.tags).toEqual(['food']);
+    expect(await b.recommendations.where('tags').equals('food').count()).toBe(1);
+  });
+
+  it('rejects files that are not backups', async () => {
+    await expect(importBackup({ foo: 1 }, 'merge', new TravelDB('test-c'))).rejects.toThrow();
+  });
+});
