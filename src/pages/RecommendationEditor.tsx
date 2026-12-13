@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ScoreBadge from '../components/ScoreBadge';
 import StarRating from '../components/StarRating';
 import TagInput from '../components/TagInput';
@@ -7,6 +7,7 @@ import { addRecommendation, db, deleteRecommendation, updateRecommendation } fro
 import {
   BUDGETS,
   KINDS,
+  NO_TRIP,
   STATUSES,
   STATUS_LABELS,
   emptyDraft,
@@ -15,7 +16,7 @@ import {
   type RecommendationDraft,
   type Status,
 } from '../db/types';
-import { useProfile, useRecommendations } from '../hooks';
+import { useProfile, useRecommendations, useTrips } from '../hooks';
 import { learnTaste, matchScore } from '../lib/match';
 
 export default function RecommendationEditor() {
@@ -24,7 +25,12 @@ export default function RecommendationEditor() {
   const navigate = useNavigate();
   const profile = useProfile();
   const recs = useRecommendations();
-  const [draft, setDraft] = useState<RecommendationDraft>(emptyDraft);
+  const trips = useTrips();
+  const [params] = useSearchParams();
+  const [draft, setDraft] = useState<RecommendationDraft>(() => ({
+    ...emptyDraft(),
+    tripId: Number(params.get('trip')) || NO_TRIP,
+  }));
   const [loaded, setLoaded] = useState(!editingId);
 
   useEffect(() => {
@@ -55,7 +61,7 @@ export default function RecommendationEditor() {
     e.preventDefault();
     if (editingId) await updateRecommendation(editingId, draft);
     else await addRecommendation(draft);
-    navigate('/recommendations');
+    navigate(draft.tripId ? `/trips/${draft.tripId}` : '/recommendations');
   };
 
   if (!loaded) return null;
@@ -68,6 +74,17 @@ export default function RecommendationEditor() {
       </div>
 
       <div className="card stack">
+        <label>
+          Trip
+          <select value={draft.tripId} onChange={(e) => set('tripId', Number(e.target.value))}>
+            <option value={NO_TRIP}>No trip (general wishlist)</option>
+            {trips?.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Title
           <input required value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Hike the Cinque Terre coastal trail" />
@@ -172,7 +189,7 @@ export default function RecommendationEditor() {
             onClick={async () => {
               if (!confirm(`Delete "${draft.title}"?`)) return;
               await deleteRecommendation(editingId);
-              navigate('/recommendations');
+              navigate(-1);
             }}
           >
             Delete

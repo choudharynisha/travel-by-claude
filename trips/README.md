@@ -1,0 +1,39 @@
+# Trips
+
+Each `<slug>.json` file in this folder is one trip's database of recommendations.
+The site bundles every file here at build time and loads it into the browser database
+on start-up:
+
+- A new file adds a new trip.
+- New recommendations added to an existing file appear in that trip.
+- Changes you make in the browser (status, rating, notes, edits) are never overwritten.
+- Items or trips you delete in the browser stay deleted, even though the file still lists them.
+
+## Format
+
+```jsonc
+{
+  "slug": "lisbon-long-weekend",          // optional; defaults to the file name
+  "name": "Lisbon long weekend",
+  "prompt": "The request this trip came from, word for word",
+  "destination": "Lisbon, Portugal",
+  "dates": "May 2027, 4 days",
+  "notes": "Anything that applies to the whole trip",
+  "recommendations": [
+    {
+      "key": "time-out-market",            // stable id within the trip; never change it once published
+      "title": "Time Out Market",
+      "kind": "food",                       // destination | activity | food | stay | event | other
+      "location": "Cais do Sodré, Lisbon",
+      "country": "Portugal",
+      "description": "1–2 sentences.",
+      "whyForMe": "Why it fits this traveller.",
+      "tags": ["street food", "markets"],   // short, lowercase
+      "bestTime": "Weekday lunch",
+      "budget": "moderate",                 // shoestring | moderate | comfort | luxury
+      "link": "https://…",                  // only if certain, else ""
+      "status": "idea"                      // optional: idea | want | planned | visited | skipped
+    }
+  ]
+}
+```

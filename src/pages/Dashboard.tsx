@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import RecCard from '../components/RecCard';
 import { STATUSES, STATUS_LABELS } from '../db/types';
-import { useScoredRecommendations } from '../hooks';
+import { useScoredRecommendations, useTrips } from '../hooks';
 
 export default function Dashboard() {
   const { recs, profile } = useScoredRecommendations();
-  if (!recs || !profile) return null;
+  const trips = useTrips();
+  if (!recs || !profile || !trips) return null;
 
   const profileEmpty = !profile.updatedAt;
   const counts = Object.fromEntries(STATUSES.map((s) => [s, recs.filter((r) => r.status === s).length]));
@@ -47,6 +48,28 @@ export default function Dashboard() {
             <span className="muted small">{STATUS_LABELS[s]}</span>
           </Link>
         ))}
+      </section>
+
+      <section>
+        <div className="row between">
+          <h2>Your trips</h2>
+          <Link to="/trips">All trips →</Link>
+        </div>
+        {trips.length ? (
+          <div className="grid">
+            {trips.slice(0, 3).map((t) => (
+              <Link key={t.id} to={`/trips/${t.id}`} className="card trip-card">
+                <h3>{t.name}</h3>
+                <div className="muted small">{[t.destination, t.dates].filter(Boolean).join(' · ')}</div>
+                <div className="small">{recs.filter((r) => r.tripId === t.id).length} ideas</div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">
+            No trips yet. <Link to="/ask">Describe one to Claude</Link> to start its own list.
+          </p>
+        )}
       </section>
 
       {upcoming.length > 0 && (

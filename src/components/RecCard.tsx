@@ -1,11 +1,18 @@
 import { Link } from 'react-router-dom';
 import { deleteRecommendation, updateRecommendation } from '../db/db';
-import { STATUSES, STATUS_LABELS, type Status } from '../db/types';
+import { STATUSES, STATUS_LABELS, type Status, type Trip } from '../db/types';
 import type { Scored } from '../hooks';
 import ScoreBadge from './ScoreBadge';
 import StarRating from './StarRating';
 
-export default function RecCard({ rec, compact = false }: { rec: Scored; compact?: boolean }) {
+interface Props {
+  rec: Scored;
+  compact?: boolean;
+  /** When given, the card links to the trip it belongs to. */
+  trip?: Trip;
+}
+
+export default function RecCard({ rec, compact = false, trip }: Props) {
   const id = rec.id!;
   const place = [rec.location, rec.country].filter(Boolean).join(', ');
 
@@ -22,6 +29,12 @@ export default function RecCard({ rec, compact = false }: { rec: Scored; compact
             {rec.bestTime && <> · best {rec.bestTime}</>}
             {rec.budget && <> · {rec.budget}</>}
             {rec.source === 'claude' && <> · from Claude</>}
+            {trip && (
+              <>
+                {' · '}
+                <Link to={`/trips/${trip.id}`}>{trip.name}</Link>
+              </>
+            )}
           </div>
         </div>
         <ScoreBadge match={rec.match} />

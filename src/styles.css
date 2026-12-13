@@ -149,3 +149,9 @@ button.link.danger { color: var(--danger); }
 .pick:not(.picked) { opacity: 0.6; }
 .pick p { margin-top: 0.4rem; }
 .pick .tags { margin-top: 0.5rem; }
+
+.trip-card { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 0.35rem; }
+.trip-card:hover { border-color: var(--accent); }
+.trip-prompt { color: var(--muted); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+blockquote { margin: 0; padding: 0.5rem 0.9rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 8px 8px 0; font-style: italic; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; background: var(--accent-soft); padding: 0.05rem 0.3rem; border-radius: 4px; }

@@ -38,8 +38,34 @@ export const STATUS_LABELS: Record<Status, string> = {
 
 export type Source = 'manual' | 'claude';
 
+/** A trip groups its own recommendations. 0 means "not part of a trip" (general wishlist). */
+export const NO_TRIP = 0;
+
+export interface Trip {
+  id?: number;
+  /** Stable identifier; matches the file name for trips defined in the repo's trips/ folder. */
+  slug: string;
+  name: string;
+  /** The request this trip was created from. */
+  prompt: string;
+  destination: string;
+  dates: string;
+  notes: string;
+  /** 'repo' = loaded from trips/<slug>.json, 'local' = created in the browser. */
+  origin: 'repo' | 'local';
+  /** Keys of repo recommendations you deleted, so they aren't re-added on the next load. */
+  dismissed: string[];
+  /** A deleted repo trip is kept as a hidden marker so it isn't re-imported. */
+  deleted: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface Recommendation {
   id?: number;
+  tripId: number;
+  /** Stable key for recommendations that come from a repo trip file. */
+  key?: string;
   title: string;
   kind: Kind;
   location: string;
@@ -96,5 +122,18 @@ export function emptyDraft(): RecommendationDraft {
     rating: 0,
     notes: '',
     source: 'manual',
+    tripId: NO_TRIP,
   };
+}
+
+export function slugify(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'trip'
+  );
 }

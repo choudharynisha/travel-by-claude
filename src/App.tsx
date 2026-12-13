@@ -5,10 +5,13 @@ import RecommendationEditor from './pages/RecommendationEditor';
 import ProfilePage from './pages/ProfilePage';
 import AskClaude from './pages/AskClaude';
 import DataPage from './pages/DataPage';
+import Trips from './pages/Trips';
+import TripDetail from './pages/TripDetail';
 
 const links = [
   { to: '/', label: 'Home', end: true },
-  { to: '/recommendations', label: 'My list' },
+  { to: '/trips', label: 'Trips' },
+  { to: '/recommendations', label: 'Everything' },
   { to: '/ask', label: 'Ask Claude' },
   { to: '/profile', label: 'Preferences' },
   { to: '/data', label: 'Backup' },
@@ -35,6 +38,8 @@ export default function App() {
           <Route path="/recommendations" element={<Recommendations />} />
           <Route path="/recommendations/new" element={<RecommendationEditor />} />
           <Route path="/recommendations/:id" element={<RecommendationEditor />} />
+          <Route path="/trips" element={<Trips />} />
+          <Route path="/trips/:id" element={<TripDetail />} />
           <Route path="/ask" element={<AskClaude />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/data" element={<DataPage />} />

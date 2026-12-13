@@ -2,11 +2,13 @@ import { normalizeTags } from '../db/db';
 import {
   BUDGETS,
   KINDS,
+  NO_TRIP,
   type Budget,
   type Kind,
   type Profile,
   type Recommendation,
   type RecommendationDraft,
+  type Trip,
 } from '../db/types';
 import { learnTaste } from './match';
 
@@ -17,18 +19,34 @@ export function buildPrompt(
   existing: Recommendation[],
   request: string,
   count: number,
+  trip?: Trip,
 ): string {
   const taste = learnTaste(existing);
   const loved = [...taste.learned].filter(([, w]) => w > 0).map(([t]) => t);
   const disliked = [...taste.learned].filter(([, w]) => w < 0).map(([t]) => t);
   const visited = existing.filter((r) => r.status === 'visited');
-  const known = existing.map((r) => [r.title, r.location].filter(Boolean).join(' — '));
+  // For a trip, only that trip's items need de-duplicating.
+  const known = existing
+    .filter((r) => !trip || r.tripId === trip.id)
+    .map((r) => [r.title, r.location].filter(Boolean).join(' — '));
+  const tripInfo = trip
+    ? `\n## The trip: ${trip.name}\n` +
+      [
+        trip.destination && `- Destination: ${trip.destination}`,
+        trip.dates && `- Dates: ${trip.dates}`,
+        trip.prompt && trip.prompt !== request.trim() && `- Original brief: ${trip.prompt}`,
+        trip.notes && `- Notes: ${trip.notes}`,
+      ]
+        .filter(Boolean)
+        .join('\n') +
+      '\n'
+    : '';
 
   return `You are my personal travel advisor. Recommend ${count} travel ideas tailored to me.
 
 ## What I'm looking for
-${request.trim() || 'Surprise me with ideas that suit my profile.'}
-
+${request.trim() || trip?.prompt || 'Surprise me with ideas that suit my profile.'}
+${tripInfo}
 ## About me
 - Home base: ${profile.homeBase || '(not given)'}
 - Interests: ${list(profile.interests)}
@@ -45,7 +63,7 @@ ${profile.notes ? `- Other notes: ${profile.notes}\n` : ''}
 - Themes I didn't enjoy: ${list(disliked)}
 - Places I've been: ${list(visited.map((r) => `${r.title}${r.rating ? ` (${r.rating}/5)` : ''}`))}
 
-## Already on my list (do not repeat these)
+## Already on ${trip ? 'this trip' : 'my list'} (do not repeat these)
 ${known.length ? known.map((k) => `- ${k}`).join('\n') : '(nothing yet)'}
 
 ## Response format
@@ -121,6 +139,7 @@ export function parseClaudeReply(text: string): RecommendationDraft[] {
       rating: 0,
       notes: '',
       source: 'claude',
+      tripId: NO_TRIP,
     });
   }
   if (!drafts.length) throw new Error('No recommendations with a title were found in that reply.');

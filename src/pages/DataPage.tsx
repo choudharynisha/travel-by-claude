@@ -24,7 +24,7 @@ export default function DataPage() {
       const result = await importBackup(JSON.parse(await file.text()), mode);
       setMessage({
         ok: true,
-        text: `Imported ${result.recommendations} recommendations${result.profile ? ' and your preferences' : ''}.`,
+        text: `Imported ${result.trips} trips, ${result.recommendations} recommendations${result.profile ? ' and your preferences' : ''}.`,
       });
     } catch (e) {
       setMessage({ ok: false, text: (e as Error).message });
@@ -71,7 +71,7 @@ export default function DataPage() {
             className="btn danger"
             type="button"
             onClick={async () => {
-              if (confirm('Delete your preferences and every recommendation? This cannot be undone.')) {
+              if (confirm('Delete your preferences, trips and every recommendation? This cannot be undone. Trips from the repo will be loaded again next time.')) {
                 await clearAll();
                 setMessage({ ok: true, text: 'All data deleted.' });
               }
