@@ -7,6 +7,8 @@ import { addRecommendation, db, deleteRecommendation, updateRecommendation } fro
 import {
   BUDGETS,
   KINDS,
+  KIND_LABELS,
+  mapsLink,
   NO_TRIP,
   STATUSES,
   STATUS_LABELS,
@@ -38,7 +40,7 @@ export default function RecommendationEditor() {
     db.recommendations.get(editingId).then((r) => {
       if (!r) return navigate('/recommendations', { replace: true });
       const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = r;
-      setDraft(rest);
+      setDraft({ ...emptyDraft(), ...rest });
       setLoaded(true);
     });
   }, [editingId, navigate]);
@@ -94,9 +96,15 @@ export default function RecommendationEditor() {
             Kind
             <select value={draft.kind} onChange={(e) => set('kind', e.target.value as Kind)}>
               {KINDS.map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>
+                  {KIND_LABELS[k]}
+                </option>
               ))}
             </select>
+          </label>
+          <label>
+            Neighborhood
+            <input value={draft.neighborhood} onChange={(e) => set('neighborhood', e.target.value)} placeholder="e.g. North Park" />
           </label>
           <label>
             City / region
@@ -108,11 +116,33 @@ export default function RecommendationEditor() {
           </label>
         </div>
         <label>
+          Address
+          <input value={draft.address} onChange={(e) => set('address', e.target.value)} placeholder="Street address" />
+        </label>
+        <div className="cols">
+          <label>
+            Opening hours
+            <input value={draft.hours} onChange={(e) => set('hours', e.target.value)} placeholder="e.g. Daily 7am–3pm" />
+          </label>
+          <label>
+            Estimated cost
+            <input value={draft.cost} onChange={(e) => set('cost', e.target.value)} placeholder="e.g. $15–25 per person" />
+          </label>
+        </div>
+        <label>
+          Google Maps link <span className="muted small">(optional — built from the address if blank)</span>
+          <input type="url" value={draft.mapsUrl} onChange={(e) => set('mapsUrl', e.target.value)} placeholder={mapsLink({ ...draft, mapsUrl: '' }) || 'https://maps.app.goo.gl/…'} />
+        </label>
+        <label className="row">
+          <input type="checkbox" checked={draft.hiddenGem} onChange={(e) => set('hiddenGem', e.target.checked)} />
+          💎 Hidden gem
+        </label>
+        <label>
           Description
           <textarea rows={3} value={draft.description} onChange={(e) => set('description', e.target.value)} />
         </label>
         <label>
-          Why it suits me
+          Why I recommend it
           <textarea rows={2} value={draft.whyForMe} onChange={(e) => set('whyForMe', e.target.value)} />
         </label>
         <label htmlFor="tags">Tags</label>

@@ -42,8 +42,34 @@ export class TravelDB extends Dexie {
             if (r.tripId === undefined) r.tripId = NO_TRIP;
           }),
       );
+    // Version 3 adds neighborhood, address, hours, cost, mapsUrl and hiddenGem (not indexed).
+    this.version(3)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('recommendations')
+          .toCollection()
+          .modify((r) => {
+            for (const f of DETAIL_FIELDS) if (typeof r[f] !== 'string') r[f] = '';
+            if (typeof r.hiddenGem !== 'boolean') r.hiddenGem = false;
+          }),
+      );
   }
 }
+
+/** Free-text detail fields added in version 3. */
+const DETAIL_FIELDS = ['neighborhood', 'address', 'hours', 'cost', 'mapsUrl'] as const;
+
+/** Text fields a trip file can fill in on an existing item when the item has them blank. */
+const FILLABLE_FIELDS = [
+  'location',
+  'country',
+  'description',
+  'whyForMe',
+  'bestTime',
+  'link',
+  ...DETAIL_FIELDS,
+] as const;
 
 export const db = new TravelDB();
 
@@ -198,6 +224,12 @@ function draftFromFile(r: TripFileRecommendation, tripId: number, key: string): 
     kind: pick<Kind>(r.kind, KINDS, 'other') as Kind,
     location: r.location ?? '',
     country: r.country ?? '',
+    neighborhood: r.neighborhood ?? '',
+    address: r.address ?? '',
+    hours: r.hours ?? '',
+    cost: r.cost ?? '',
+    mapsUrl: /^https?:\/\//.test(r.mapsUrl ?? '') ? r.mapsUrl! : '',
+    hiddenGem: r.hiddenGem === true,
     description: r.description ?? '',
     whyForMe: r.whyForMe ?? '',
     tags: Array.isArray(r.tags) ? r.tags : [],
@@ -211,15 +243,17 @@ function draftFromFile(r: TripFileRecommendation, tripId: number, key: string): 
 }
 
 /**
- * Bring trip files into the browser database. New trips and new recommendations are added;
- * anything already there keeps your local edits (status, rating, notes...) untouched.
+ * Bring trip files into the browser database. New trips and new recommendations are added.
+ * For items already there, the file only fills in text fields that are still blank in the
+ * browser (so details added to the file later show up); your own edits are never overwritten.
  */
 export async function syncTripFiles(
   files: Record<string, TripFile>,
   database: TravelDB = db,
-): Promise<{ trips: number; recommendations: number }> {
+): Promise<{ trips: number; recommendations: number; filled: number }> {
   let tripsAdded = 0;
   let recsAdded = 0;
+  let filled = 0;
   await database.transaction('rw', database.trips, database.recommendations, async () => {
     for (const [fileSlug, file] of Object.entries(files)) {
       if (!file?.name || !Array.isArray(file.recommendations)) continue;
@@ -245,20 +279,30 @@ export async function syncTripFiles(
         tripsAdded++;
       }
       const tripId = trip!.id!;
-      const existing = new Set(
-        (await database.recommendations.where('tripId').equals(tripId).toArray()).map((r) => r.key),
+      const existing = new Map(
+        (await database.recommendations.where('tripId').equals(tripId).toArray()).map((r) => [r.key, r]),
       );
-      const fresh = file.recommendations
+      const drafts = file.recommendations
         .filter((r) => r?.title)
-        .map((r) => draftFromFile(r, tripId, r.key || slugify(r.title)))
-        .filter((d) => !existing.has(d.key) && !trip!.dismissed.includes(d.key));
+        .map((r) => draftFromFile(r, tripId, r.key || slugify(r.title)));
+      for (const d of drafts) {
+        const have = existing.get(d.key);
+        if (!have) continue;
+        const patch: Partial<Recommendation> = {};
+        for (const f of FILLABLE_FIELDS) if (!have[f] && d[f]) patch[f] = d[f];
+        if (Object.keys(patch).length) {
+          await database.recommendations.update(have.id!, patch);
+          filled++;
+        }
+      }
+      const fresh = drafts.filter((d) => !existing.has(d.key) && !trip!.dismissed.includes(d.key));
       if (fresh.length) {
         await addRecommendations(fresh, database);
         recsAdded += fresh.length;
       }
     }
   });
-  return { trips: tripsAdded, recommendations: recsAdded };
+  return { trips: tripsAdded, recommendations: recsAdded, filled };
 }
 
 /* ---------- Backup ---------- */
@@ -318,7 +362,7 @@ export async function importBackup(
 
     const recs = backup.recommendations!.map((r) => {
       const { id: _id, ...rest } = r;
-      return { ...rest, tripId: tripIds.get(rest.tripId) ?? NO_TRIP };
+      return { ...emptyDraft(), ...rest, tripId: tripIds.get(rest.tripId) ?? NO_TRIP };
     });
     await database.recommendations.bulkAdd(recs as Recommendation[]);
     return { profile, trips, recommendations: recs.length };

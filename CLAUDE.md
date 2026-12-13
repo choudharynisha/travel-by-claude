@@ -13,6 +13,8 @@ When the user describes a trip (e.g. "a week in Japan in April, food and hiking"
 2. Put the user's request, word for word, in `"prompt"`; fill `name`, `destination`, `dates`.
 3. Write roughly 8–15 recommendations that are specific and real, with a mix of kinds
    (places, activities, food, stays). Give each a stable `key` (kebab-case of the title).
+   Fill `neighborhood`, `address`, `hours`, `cost` and `whyForMe` for each, and set `hiddenGem` for
+   off-the-beaten-path picks (the site builds the Google Maps link from title + address).
    Only include a `link` you are confident is the official site; otherwise leave it `""`.
 4. To add to an existing trip, append new items to its file. Never rename existing `key`s, and
    don't delete items. The browser keeps the user's own edits and deletions.

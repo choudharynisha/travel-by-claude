@@ -73,6 +73,11 @@ Reply with ONLY a JSON array (no prose before or after). Each item:
   "kind": ${KINDS.map((k) => `"${k}"`).join(' | ')},
   "location": string,           // city or region
   "country": string,
+  "neighborhood": string,       // neighbourhood or town, e.g. "North Park"
+  "address": string,            // street address
+  "hours": string,              // typical opening hours, e.g. "Daily 7am–3pm"
+  "cost": string,               // estimated cost, e.g. "$15–25 per person" or "Free"
+  "hiddenGem": boolean,         // true if it's off the usual tourist path
   "description": string,        // 1–2 sentences
   "whyForMe": string,           // why it fits MY profile specifically
   "tags": string[],             // 3–6 short lowercase tags, reuse my interest words where they apply
@@ -129,6 +134,12 @@ export function parseClaudeReply(text: string): RecommendationDraft[] {
       kind,
       location: str(o.location) || str(o.city),
       country: str(o.country),
+      neighborhood: str(o.neighborhood),
+      address: str(o.address),
+      hours: str(o.hours),
+      cost: str(o.cost),
+      mapsUrl: '',
+      hiddenGem: o.hiddenGem === true,
       description: str(o.description),
       whyForMe: str(o.whyForMe) || str(o.why),
       tags,

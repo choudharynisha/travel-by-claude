@@ -23,8 +23,53 @@ export interface Profile {
   updatedAt: number;
 }
 
-export type Kind = 'destination' | 'activity' | 'food' | 'stay' | 'event' | 'other';
-export const KINDS: Kind[] = ['destination', 'activity', 'food', 'stay', 'event', 'other'];
+export type Kind =
+  | 'restaurant'
+  | 'coffee'
+  | 'attraction'
+  | 'activity'
+  | 'shopping'
+  | 'event'
+  | 'food'
+  | 'destination'
+  | 'stay'
+  | 'other';
+export const KINDS: Kind[] = [
+  'restaurant',
+  'coffee',
+  'attraction',
+  'activity',
+  'shopping',
+  'event',
+  'food',
+  'destination',
+  'stay',
+  'other',
+];
+export const KIND_LABELS: Record<Kind, string> = {
+  restaurant: 'Restaurants',
+  coffee: 'Coffee',
+  attraction: 'Attractions',
+  activity: 'Activities',
+  shopping: 'Shopping',
+  event: 'Events',
+  food: 'Food & drink',
+  destination: 'Places',
+  stay: 'Stays',
+  other: 'Other',
+};
+export const KIND_ICONS: Record<Kind, string> = {
+  restaurant: '🍽️',
+  coffee: '☕',
+  attraction: '🏛️',
+  activity: '🥾',
+  shopping: '🛍️',
+  event: '🎟️',
+  food: '🌮',
+  destination: '📍',
+  stay: '🛏️',
+  other: '✨',
+};
 
 export type Status = 'idea' | 'want' | 'planned' | 'visited' | 'skipped';
 export const STATUSES: Status[] = ['idea', 'want', 'planned', 'visited', 'skipped'];
@@ -70,6 +115,18 @@ export interface Recommendation {
   kind: Kind;
   location: string;
   country: string;
+  /** Neighbourhood or town within the destination, used to browse by area. */
+  neighborhood: string;
+  /** Street address, used for the Google Maps link. */
+  address: string;
+  /** Opening hours as free text, e.g. "Daily 7am–3pm". */
+  hours: string;
+  /** Estimated cost as free text, e.g. "$15–25 per person". */
+  cost: string;
+  /** Optional Google Maps URL; when empty one is built from the title and address. */
+  mapsUrl: string;
+  /** Off the usual tourist path. */
+  hiddenGem: boolean;
   description: string;
   /** Why this suits you specifically. */
   whyForMe: string;
@@ -109,9 +166,15 @@ export function emptyProfile(): Profile {
 export function emptyDraft(): RecommendationDraft {
   return {
     title: '',
-    kind: 'destination',
+    kind: 'attraction',
     location: '',
     country: '',
+    neighborhood: '',
+    address: '',
+    hours: '',
+    cost: '',
+    mapsUrl: '',
+    hiddenGem: false,
     description: '',
     whyForMe: '',
     tags: [],
@@ -136,4 +199,14 @@ export function slugify(text: string): string {
       .replace(/^-+|-+$/g, '')
       .slice(0, 60) || 'trip'
   );
+}
+
+/** A Google Maps link for a recommendation: its own mapsUrl, else a search for its name and address. */
+export function mapsLink(
+  rec: Partial<Pick<Recommendation, 'mapsUrl' | 'title' | 'address' | 'neighborhood' | 'location'>>,
+): string {
+  if (rec.mapsUrl && /^https?:\/\//.test(rec.mapsUrl)) return rec.mapsUrl;
+  const where = rec.address || [rec.neighborhood, rec.location].filter(Boolean).join(', ');
+  const query = [rec.title, where].filter(Boolean).join(', ');
+  return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : '';
 }
