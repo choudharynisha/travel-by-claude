@@ -35,6 +35,12 @@ npm run build    # static site in dist/
 The build is a static site with relative paths and hash routing, so `dist/` can be hosted
 anywhere (GitHub Pages, Netlify, or opened locally through `npm run preview`).
 
+## Deploying to GitHub Pages
+
+`.github/workflows/deploy.yml` tests, builds and publishes the site on every push to `main`.
+It's then live at https://choudharynisha.github.io/travel-by-claude/. One-time setup: in the
+repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
 ## Project layout
 
 ```
