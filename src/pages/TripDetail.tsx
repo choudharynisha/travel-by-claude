@@ -92,7 +92,15 @@ export default function TripDetail() {
               </>
             )}
           </div>
-          {trip.prompt && <blockquote>{trip.prompt}</blockquote>}
+          {trip.prompt &&
+            (trip.prompt.length > 160 ? (
+              <details className="brief">
+                <summary>Original request</summary>
+                <blockquote>{trip.prompt}</blockquote>
+              </details>
+            ) : (
+              <blockquote>{trip.prompt}</blockquote>
+            ))}
           {trip.notes && <p>{trip.notes}</p>}
           <div className="row small">
             <button className="link" type="button" onClick={() => setEditing({ name: trip.name, destination: trip.destination, dates: trip.dates, prompt: trip.prompt, notes: trip.notes })}>

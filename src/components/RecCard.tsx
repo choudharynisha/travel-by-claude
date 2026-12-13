@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { deleteRecommendation, updateRecommendation } from '../db/db';
-import { STATUSES, STATUS_LABELS, type Status, type Trip } from '../db/types';
+import { KIND_ICONS, KIND_LABELS, STATUSES, STATUS_LABELS, mapsLink, type Status, type Trip } from '../db/types';
 import type { Scored } from '../hooks';
 import ScoreBadge from './ScoreBadge';
 import StarRating from './StarRating';
@@ -14,7 +14,8 @@ interface Props {
 
 export default function RecCard({ rec, compact = false, trip }: Props) {
   const id = rec.id!;
-  const place = [rec.location, rec.country].filter(Boolean).join(', ');
+  const place = rec.neighborhood || [rec.location, rec.country].filter(Boolean).join(', ');
+  const maps = mapsLink(rec);
 
   return (
     <article className={`card rec status-${rec.status}`}>
@@ -22,11 +23,18 @@ export default function RecCard({ rec, compact = false, trip }: Props) {
         <div>
           <h3>
             <Link to={`/recommendations/${id}`}>{rec.title}</Link>
+            {rec.hiddenGem && (
+              <span className="gem" title="Hidden gem">
+                💎 Hidden gem
+              </span>
+            )}
           </h3>
           <div className="muted small">
-            <span className="kind">{rec.kind}</span>
+            <span className="kind">
+              {KIND_ICONS[rec.kind] ?? ''} {KIND_LABELS[rec.kind] ?? rec.kind}
+            </span>
             {place && <> · {place}</>}
-            {rec.bestTime && <> · best {rec.bestTime}</>}
+            {rec.bestTime && <> · ⏰ {rec.bestTime}</>}
             {rec.budget && <> · {rec.budget}</>}
             {rec.source === 'claude' && <> · from Claude</>}
             {trip && (
@@ -43,7 +51,42 @@ export default function RecCard({ rec, compact = false, trip }: Props) {
       {rec.description && <p>{rec.description}</p>}
       {!compact && rec.whyForMe && (
         <p className="why">
-          <strong>Why you:</strong> {rec.whyForMe}
+          <strong>Why I recommend it:</strong> {rec.whyForMe}
+        </p>
+      )}
+      {!compact && (rec.address || rec.hours || rec.cost) && (
+        <dl className="facts">
+          {rec.address && (
+            <div>
+              <dt>📍 Address</dt>
+              <dd>
+                {maps ? (
+                  <a href={maps} target="_blank" rel="noreferrer">
+                    {rec.address}
+                  </a>
+                ) : (
+                  rec.address
+                )}
+              </dd>
+            </div>
+          )}
+          {rec.hours && (
+            <div>
+              <dt>🕒 Hours</dt>
+              <dd>{rec.hours}</dd>
+            </div>
+          )}
+          {rec.cost && (
+            <div>
+              <dt>💵 Cost</dt>
+              <dd>{rec.cost}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!compact && rec.notes && (
+        <p className="my-notes small">
+          <strong>My notes:</strong> {rec.notes}
         </p>
       )}
       {!compact && rec.match.warnings.length > 0 && (
@@ -75,6 +118,11 @@ export default function RecCard({ rec, compact = false, trip }: Props) {
           </select>
           <StarRating value={rec.rating} onChange={(rating) => updateRecommendation(id, { rating })} />
           <span className="spacer" />
+          {maps && (
+            <a className="btn small-btn" href={maps} target="_blank" rel="noreferrer">
+              Google Maps ↗
+            </a>
+          )}
           {rec.link && (
             <a href={rec.link} target="_blank" rel="noreferrer">
               Website ↗

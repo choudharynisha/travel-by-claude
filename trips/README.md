@@ -6,6 +6,8 @@ on start-up:
 
 - A new file adds a new trip.
 - New recommendations added to an existing file appear in that trip.
+- Details added to an existing item later (say, its hours) fill in fields that are still blank
+  in the browser.
 - Changes you make in the browser (status, rating, notes, edits) are never overwritten.
 - Items or trips you delete in the browser stay deleted, even though the file still lists them.
 
@@ -23,9 +25,15 @@ on start-up:
     {
       "key": "time-out-market",            // stable id within the trip; never change it once published
       "title": "Time Out Market",
-      "kind": "food",                       // destination | activity | food | stay | event | other
-      "location": "Cais do Sodré, Lisbon",
+      "kind": "restaurant",                 // restaurant | coffee | attraction | activity | shopping | event | food | destination | stay | other
+      "location": "Lisbon",                 // city or region; groups neighborhoods in the area picker
       "country": "Portugal",
+      "neighborhood": "Cais do Sodré",      // used to browse by neighborhood
+      "address": "Av. 24 de Julho 49, 1200-479 Lisboa",
+      "hours": "Daily 10am–midnight",       // typical hours, free text
+      "cost": "€10–20 per person",          // estimated cost, free text
+      "mapsUrl": "",                        // optional; if blank the site builds a Google Maps search from title + address
+      "hiddenGem": false,                   // true for off-the-beaten-path picks
       "description": "1–2 sentences.",
       "whyForMe": "Why it fits this traveller.",
       "tags": ["street food", "markets"],   // short, lowercase
